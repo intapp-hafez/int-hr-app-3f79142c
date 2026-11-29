@@ -1,3 +1,4 @@
+import { TrackingPolicyControl } from './TrackingPolicyControl';
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -36,13 +37,13 @@ export function LiveTrackingTab({ onOpenRoutePlayback, onOpenSecurity }: Props) 
   const [selectedEmpId, setSelectedEmpId] = useState<string | null>(null);
   const [autoRefresh, setAutoRefresh] = useState(true);
 
-  const { data } = useQuery({
+  const { data, error, isPending } = useQuery({
     queryKey: ["live-tracking-dashboard"],
     queryFn: () => getLiveTrackingData(),
     refetchInterval: autoRefresh ? 10000 : false,
   });
 
-  const employees = data?.employees ?? [];
+  const employees = error ? [] : (data?.employees ?? []);
   const geofences = data?.geofences ?? [];
   const recentEvents = data?.recentEvents ?? [];
   const stats = data?.stats ?? { activeNow: 0, inOffice: 0, fieldStaff: 0, offline: 0, alerts: 0 };
@@ -81,6 +82,9 @@ export function LiveTrackingTab({ onOpenRoutePlayback, onOpenSecurity }: Props) 
 
   return (
     <div className="space-y-4">
+      {error && <p role="alert" className="p-3 text-red-600">Unable to load live tracking. Check the server deployment and access permissions.</p>}
+      {isPending && <p role="status">Loading live tracking…</p>}
+      {selectedEmployee && <TrackingPolicyControl employeeId={selectedEmployee.id} employeeName={selectedEmployee.name}/>}
       {/* Top 5 KPI Cards (matching Mockup 1) */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         <KpiCard
@@ -98,9 +102,9 @@ export function LiveTrackingTab({ onOpenRoutePlayback, onOpenSecurity }: Props) 
           icon={<Building2 className="w-5 h-5 text-slate-600 dark:text-slate-300" />}
         />
         <KpiCard
-          title="Field Staff"
+          title="Other connected"
           value={stats.fieldStaff}
-          sub="On-site & transit"
+          sub="Field / transit / GPS unavailable"
           iconBg="bg-orange-50 dark:bg-orange-950/50"
           icon={<HardHat className="w-5 h-5 text-orange-600" />}
         />
@@ -174,15 +178,15 @@ export function LiveTrackingTab({ onOpenRoutePlayback, onOpenSecurity }: Props) 
               count: g.count,
             }))}
             employees={filteredEmployees
-              .filter((e) => e.latitude !== 0 || e.longitude !== 0)
+              .filter((e) => e.locationSource !== "none")
               .map((e) => ({
                 id: e.id,
                 name: e.name,
                 code: e.code,
                 lat: e.latitude,
                 lng: e.longitude,
-                status: e.status,
-                label: e.statusText,
+                status: e.gpsIsLive ? e.status : "offline",
+                label: `${e.statusText} · ${e.locationSource === "attendance" ? "Attendance location (not live)" : "Last known GPS"}`,
               }))}
             route={
               selectedEmployee?.activeRoutePolyline
@@ -195,7 +199,7 @@ export function LiveTrackingTab({ onOpenRoutePlayback, onOpenSecurity }: Props) 
                 : undefined
             }
             selectedId={
-              selectedEmployee && (selectedEmployee.latitude !== 0 || selectedEmployee.longitude !== 0)
+              selectedEmployee && selectedEmployee.locationSource !== "none"
                 ? selectedEmployee.id
                 : null
             }
@@ -529,3 +533,4 @@ function KpiCard({
     </div>
   );
 }
+

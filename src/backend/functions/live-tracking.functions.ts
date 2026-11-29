@@ -34,6 +34,8 @@ export type TrackedEmployee = {
   latitude: number;
   longitude: number;
   speedKmh: number;
+  gpsIsLive: boolean;
+  locationSource: "gps" | "attendance" | "none";
   activeRoutePolyline?: [number, number][];
 };
 
@@ -243,31 +245,30 @@ function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): nu
 // ==========================================
 export const getLiveTrackingData = createServerFn({ method: "GET" })
   .middleware([requireAdminAccess])
-  .handler(async (): Promise<{
+  .handler(async ({context}): Promise<{
     stats: LiveTrackingStats;
     employees: TrackedEmployee[];
     geofences: { id: string; name: string; radius: number; lat: number; lng: number; count: number }[];
     recentEvents: TrackingEventItem[];
   }> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const today = new Date().toISOString().slice(0, 10);
+    if (!context.roles.some((r: string) => ['admin','hr','manager'].includes(r))) throw new Error('Forbidden');
+    const client = context.supabase;
+    let profileQuery = client.from('profiles').select('id, full_name, emp_code, avatar_url, phone, email, status, departments(name), positions(title)').neq('status','Inactive').order('full_name').limit(1000);
+    if (!context.roles.some((r: string) => ['admin','hr'].includes(r))) profileQuery = profileQuery.eq('manager_id',context.userId);
+    const today = new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 
     const [{ data: geoRows }, { data: assignRows }, { data: profRows }, { data: attRows }, { data: attemptRows }] =
       await Promise.all([
-        supabaseAdmin.from("geofence_locations").select("id, name, lat, lng, radius_m, active").eq("active", true),
-        supabaseAdmin.from("geofence_assignments").select("profile_id, location_id"),
-        supabaseAdmin
-          .from("profiles")
-          .select("id, full_name, emp_code, avatar_url, phone, email, status, departments(name), positions(title)")
-          .neq("status", "Inactive")
-          .order("full_name")
-          .limit(1000),
-        supabaseAdmin
+        client.from("geofence_locations").select("id, name, lat, lng, radius_m, active").eq("active", true),
+        client.from("geofence_assignments").select("profile_id, location_id"),
+        profileQuery,
+        client
           .from("attendance")
           .select("id, employee_id, date, in_time, out_time, lat, lng, out_lat, out_lng, accuracy_m, branch, city, district, decision")
-          .eq("date", today)
+          .gte("in_time", new Date(Date.now()-16*60*60*1000).toISOString())
           .order("in_time", { ascending: false }),
-        supabaseAdmin
+        client
           .from("attendance_attempts")
           .select("id, employee_id, action, decision, claimed_lat, claimed_lng, claimed_accuracy_m, travel_speed_kmh, fence_result, reason_codes, server_received_at")
           .gte("server_received_at", `${today}T00:00:00`)
@@ -275,24 +276,29 @@ export const getLiveTrackingData = createServerFn({ method: "GET" })
           .limit(50),
       ]);
 
-    // Optional new table: employee_location_pings (graceful if migration not yet run)
+    // Try RPC if deployed; otherwise gracefully fall back to employee_location_pings table
     let pingRows: any[] = [];
     try {
-      const { data: pings } = await (supabaseAdmin as any)
-        .from("employee_location_pings")
-        .select("id, user_id, latitude, longitude, accuracy, speed, battery_level, site_id, is_mock, created_at")
-        .gte("created_at", `${today}T00:00:00`)
-        .order("created_at", { ascending: false })
-        .limit(500);
-      if (pings) pingRows = pings;
+      const { data: latest, error: trackingError } = await (client as any).rpc("get_employee_tracking_latest");
+      if (!trackingError && Array.isArray(latest)) {
+        pingRows = latest;
+      } else {
+        const { data: pings } = await (client as any)
+          .from("employee_location_pings")
+          .select("id, user_id, latitude, longitude, accuracy, speed, battery_level, site_id, is_mock, created_at")
+          .gte("created_at", `${today}T00:00:00`)
+          .order("created_at", { ascending: false })
+          .limit(500);
+        if (pings) pingRows = pings;
+      }
     } catch {
       pingRows = [];
     }
 
-    // Optional new table: location_security_alerts
+    // Security alert counts remain scoped by RLS.
     let activeAlertsCount = 0;
     try {
-      const { count } = await (supabaseAdmin as any)
+      const { count } = await (client as any)
         .from("location_security_alerts")
         .select("id", { count: "exact", head: true })
         .in("status", ["new", "under_investigation", "case_opened"]);
@@ -331,40 +337,36 @@ export const getLiveTrackingData = createServerFn({ method: "GET" })
       const assignedSiteId = ping?.site_id || assignMap.get(emp.id) || null;
       const site = assignedSiteId ? geoMap.get(assignedSiteId) : null;
 
-      // Determine real coordinates: latest ping > attendance check-in > assigned geofence center
+      // Determine real coordinates: latest measured GPS > last attendance location; never assigned geofence center
       const lat =
         ping?.latitude != null
           ? Number(ping.latitude)
-          : att?.lat != null
-            ? Number(att.lat)
-            : site?.lat != null
-              ? Number(site.lat)
-              : null;
+          : (att?.out_lat ?? att?.lat) != null ? Number(att.out_lat ?? att.lat) : null;
       const lng =
         ping?.longitude != null
           ? Number(ping.longitude)
-          : att?.lng != null
-            ? Number(att.lng)
-            : site?.lng != null
-              ? Number(site.lng)
-              : null;
+          : (att?.out_lng ?? att?.lng) != null ? Number(att.out_lng ?? att.lng) : null;
 
-      // Only place on map if they have real coordinates (either ping, attendance GPS, or assigned site)
-      const hasCoords = lat != null && lng != null;
+      // Only place on map if they have real coordinates (either ping or attendance GPS)
+      const hasCoords = lat != null && lng != null && Number.isFinite(lat) && Number.isFinite(lng);
       const safeLat = hasCoords ? lat : 0;
       const safeLng = hasCoords ? lng : 0;
 
       const speedKmh = ping?.speed != null ? Math.round(Number(ping.speed)) : 0;
       const isCheckedIn = !!att && !att.out_time;
-      const hasRecentPing = !!ping && Date.now() - new Date(ping.created_at).getTime() < 30 * 60 * 1000;
+      const age = ping ? Date.now()-Date.parse(ping.last_seen_at) : Infinity;
+      const gpsAge = ping?.captured_at ? Date.now()-Date.parse(ping.captured_at) : Infinity;
+      const hasRecentPing = !!ping && isCheckedIn && age>=0 && age<120000 && !['stopped','disabled'].includes(ping.signal);
+      const liveGps = hasRecentPing && ping.signal==='gps' && !ping.is_mock && gpsAge>=0 && gpsAge<120000;
+      const insideAssignedSite = liveGps && site && haversineKm(lat!,lng!,Number(site.lat),Number(site.lng))*1000<=Number(site.radius_m);
 
       let status: TrackedEmployee["status"] = "offline";
       let statusText = "Offline";
 
-      if (hasRecentPing && speedKmh > 5) {
+      if (liveGps && speedKmh > 5) {
         status = "in_transit";
         statusText = `In Transit (${speedKmh} km/h)`;
-      } else if (isCheckedIn || hasRecentPing) {
+      } else if (liveGps && insideAssignedSite) {
         const siteName = site?.name || att?.branch || "";
         if (siteName.toLowerCase().includes("hq") || siteName.toLowerCase().includes("office")) {
           status = "in_office";
@@ -373,16 +375,19 @@ export const getLiveTrackingData = createServerFn({ method: "GET" })
           status = "on_site";
           statusText = siteName ? `On Site · ${siteName}` : "On Site";
         }
+      } else if(hasRecentPing) {
+        status='on_site';
+        statusText=liveGps?'Connected · outside assigned site':ping.is_mock?'Connected · location rejected':'Connected · GPS unavailable';
       } else if (att?.out_time) {
         status = "offline";
         statusText = `Checked Out at ${formatTimeShort(att.out_time)}`;
       }
 
-      if (assignedSiteId && status !== "offline") {
+      if (assignedSiteId && insideAssignedSite) {
         siteEmpCounts.set(assignedSiteId, (siteEmpCounts.get(assignedSiteId) ?? 0) + 1);
       }
 
-      const empPings = pingRows.filter((p) => p.user_id === emp.id).slice(0, 15).reverse();
+      const empPings: any[] = [];
       const activeRoutePolyline: [number, number][] | undefined =
         empPings.length >= 2 ? empPings.map((p) => [Number(p.latitude), Number(p.longitude)]) : undefined;
 
@@ -407,15 +412,17 @@ export const getLiveTrackingData = createServerFn({ method: "GET" })
         sinceTime: formatTimeShort(att?.in_time || ping?.created_at),
         battery: ping?.battery_level != null ? Number(ping.battery_level) : null,
         gpsAccuracyMeters: gpsAcc,
-        lastUpdateAgo: formatAgo(ping?.created_at || att?.out_time || att?.in_time),
+        lastUpdateAgo: `Connection: ${formatAgo(ping?.last_seen_at)} · GPS: ${formatAgo(ping?.captured_at || att?.out_time || att?.in_time)}`,
         assignedSiteId,
         assignedSiteName: site?.name || att?.branch || "Unassigned",
-        currentAddress: hasCoords
+        currentAddress: ping?.latitude != null ? `${safeLat.toFixed(5)}, ${safeLng.toFixed(5)}` : hasCoords
           ? [att?.district, att?.city].filter(Boolean).join(", ") || `${safeLat.toFixed(5)}, ${safeLng.toFixed(5)}`
           : "No GPS signal",
         latitude: safeLat,
         longitude: safeLng,
         speedKmh,
+        gpsIsLive: liveGps,
+        locationSource: ping?.latitude != null ? "gps" : hasCoords ? "attendance" : "none",
         activeRoutePolyline,
       });
     }
@@ -518,8 +525,14 @@ export const getEmployeeRoutePlayback = createServerFn({ method: "GET" })
       })
       .parse(input ?? {}),
   )
-  .handler(async ({ data }): Promise<RoutePlaybackData> => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  .handler(async ({ data, context }): Promise<RoutePlaybackData> => {
+    const supabaseAdmin=context.supabase;
+    if(!context.roles.some((r:string)=>['admin','hr','manager'].includes(r)))throw new Error('Forbidden');
+    if(!context.roles.some((r:string)=>['admin','hr'].includes(r))){
+      if(!data.employeeId)throw new Error('Select an employee from your team');
+      const {data:allowed,error}=await context.supabase.from('profiles').select('id').eq('id',data.employeeId).eq('manager_id',context.userId).maybeSingle();
+      if(error||!allowed)throw new Error('Forbidden');
+    }
     const targetDate = data.date || new Date().toISOString().slice(0, 10);
 
     let empRecord: any = null;
@@ -1043,3 +1056,6 @@ export const updateSecurityAlertAction = createServerFn({ method: "POST" })
 
     return { ok: true, action: data.action, alertId: data.alertId };
   });
+
+
+
