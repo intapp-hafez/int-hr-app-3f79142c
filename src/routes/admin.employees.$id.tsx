@@ -75,6 +75,9 @@ import {
   EyeOff,
   Lock,
   Printer,
+  Fingerprint,
+  ScanFace,
+  RefreshCw,
 } from "lucide-react";
 import { User as UserIcon, ShieldCheck, IdCard, Briefcase, CalendarDays, Plane, AlertCircle, StickyNote as StickyNoteIcon, Plus, Banknote, CreditCard, Loader2, ExternalLink, ArrowRight, HeartPulse } from "lucide-react";
 import { toast } from "sonner";
@@ -4370,12 +4373,17 @@ function DeviceRequirementToggle({ userId, canManage }: { userId: string; canMan
   }
 
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-muted/40 p-3">
-      <div className="min-w-0">
-        <p className="text-sm font-semibold">{t("requireApprovedDeviceTitle") || "Require an approved device to check in"}</p>
-        <p className="text-xs text-muted-foreground">
-          {t("requireApprovedDeviceDesc") || "Off by default — the employee can check in from any device. Turn it on to allow attendance only from an approved device."}
-        </p>
+    <div className="flex items-center justify-between gap-4 rounded-2xl border border-border bg-muted/30 p-3.5 transition-colors hover:bg-muted/50">
+      <div className="flex items-start gap-3 min-w-0">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-background border border-border text-muted-foreground">
+          <ShieldCheck className="h-4 w-4 text-brand" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-sm font-semibold">{t("requireApprovedDeviceTitle") || "Require an approved device to check in"}</p>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            {t("requireApprovedDeviceDesc") || "Off by default — the employee can check in from any device. Turn it on to allow attendance only from an approved device."}
+          </p>
+        </div>
       </div>
       <button
         type="button"
@@ -4413,12 +4421,17 @@ function FaceReenrollToggle({ userId, canManage }: { userId: string; canManage: 
     }
   }
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-muted/40 p-3">
-      <div className="min-w-0">
-        <p className="text-sm font-semibold">Allow face re-enroll</p>
-        <p className="text-xs text-muted-foreground">
-          Shows the "Re-enroll" button on the employee's Biometrics page. It switches off automatically after they re-scan.
-        </p>
+    <div className="flex items-center justify-between gap-4 rounded-2xl border border-border bg-muted/30 p-3.5 transition-colors hover:bg-muted/50">
+      <div className="flex items-start gap-3 min-w-0">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-background border border-border text-muted-foreground">
+          <RefreshCw className="h-4 w-4 text-brand" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-sm font-semibold">Allow face re-enroll</p>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Shows the "Re-enroll" button on the employee's Biometrics page. It switches off automatically after they re-scan.
+          </p>
+        </div>
       </div>
       <button
         type="button"
@@ -4458,12 +4471,17 @@ function FaceRequirementToggle({ userId, canManage }: { userId: string; canManag
   }
 
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-muted/40 p-3">
-      <div className="min-w-0">
-        <p className="text-sm font-semibold">{t("requireFaceTitle") || "Require face recognition to check in/out"}</p>
-        <p className="text-xs text-muted-foreground">
-          {t("requireFaceDesc") || "On by default — the employee must scan their face before checking in or out. Turn it off to allow attendance without face verification."}
-        </p>
+    <div className="flex items-center justify-between gap-4 rounded-2xl border border-border bg-muted/30 p-3.5 transition-colors hover:bg-muted/50">
+      <div className="flex items-start gap-3 min-w-0">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-background border border-border text-muted-foreground">
+          <ScanFace className="h-4 w-4 text-brand" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-sm font-semibold">{t("requireFaceTitle") || "Require face recognition to check in/out"}</p>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            {t("requireFaceDesc") || "On by default — the employee must scan their face before checking in or out. Turn it off to allow attendance without face verification."}
+          </p>
+        </div>
       </div>
       <button
         type="button"
@@ -4508,12 +4526,17 @@ function FingerprintEnabledToggle({ userId, canManage }: { userId: string; canMa
   }
 
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-muted/40 p-3">
-      <div className="min-w-0">
-        <p className="text-sm font-semibold">{t("enableFingerprintTitle") || "Enable fingerprint"}</p>
-        <p className="text-xs text-muted-foreground">
-          {t("enableFingerprintDesc") || "When disabled, the mobile app will not prompt this employee for fingerprint during check-in or check-out."}
-        </p>
+    <div className="flex items-center justify-between gap-4 rounded-2xl border border-border bg-muted/30 p-3.5 transition-colors hover:bg-muted/50">
+      <div className="flex items-start gap-3 min-w-0">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-background border border-border text-muted-foreground">
+          <Fingerprint className="h-4 w-4 text-brand" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-sm font-semibold">{t("enableFingerprintTitle") || "Enable fingerprint"}</p>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            {t("enableFingerprintDesc") || "When disabled, the mobile app will not prompt this employee for fingerprint during check-in or check-out."}
+          </p>
+        </div>
       </div>
       <button
         type="button"
@@ -4567,10 +4590,12 @@ function EmployeeDevicesPanel({ userId, canManage }: { userId: string; canManage
         <span className="text-xs text-muted-foreground">{rows.length} {t("registeredDevicesCount") || "registered"}</span>
       </div>
 
-      <DeviceRequirementToggle userId={userId} canManage={canManage} />
-      <FingerprintEnabledToggle userId={userId} canManage={canManage} />
-      <FaceRequirementToggle userId={userId} canManage={canManage} />
-      <FaceReenrollToggle userId={userId} canManage={canManage} />
+      <div className="mb-4 space-y-2.5">
+        <DeviceRequirementToggle userId={userId} canManage={canManage} />
+        <FingerprintEnabledToggle userId={userId} canManage={canManage} />
+        <FaceRequirementToggle userId={userId} canManage={canManage} />
+        <FaceReenrollToggle userId={userId} canManage={canManage} />
+      </div>
       {isLoading ? (
         <p className="text-center text-sm text-muted-foreground">{t("loading") || "Loading…"}</p>
       ) : rows.length === 0 ? (

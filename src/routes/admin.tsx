@@ -14,6 +14,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { getChatUnreadTotal } from "@/backend/functions/chat.functions";
 import { usePermissions } from "@/lib/permissions";
 import { GlobalSearch } from "@/components/admin/GlobalSearch";
+import { ADMIN_SIDEBAR_DEF, resolveAdminPageSlug } from "@/lib/admin-nav-registry";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -113,84 +114,49 @@ function AdminLayout() {
     return group.items.some((item) => isItemActive(item.to, item.exact));
   };
 
-  const navStructure = useMemo<NavEntry[]>(() => [
-    {
-      type: "item",
-      item: { to: "/admin", icon: LayoutDashboard, label: t("dashboard"), exact: true, page: null },
-    },
-    {
-      type: "item",
-      item: { to: "/admin/projects", icon: Folder, label: t("projects") || "Projects", page: null },
-    },
-    {
-      type: "item",
-      item: { to: "/admin/chat", icon: MessageSquare, label: t("messagesAndChat"), page: null },
-    },
-    // 1- Employees: Employees, contracts
-    {
-      type: "group",
-      group: {
-        id: "employees",
-        label: t("employees") || "Employees",
-        icon: Users,
-        items: [
-          { to: "/admin/employees", icon: Users, label: t("employees") || "Employees", page: "employees" },
-          { to: "/admin/contracts", icon: FileSignature, label: t("contracts") || "Contracts", page: "contracts" },
-          { to: "/admin/kpi-evaluations", icon: Award, label: t("kpiEvaluations") || "KPI Evaluations", page: "kpi-evaluations" },
-        ],
-      },
-    },
-    // 2- Operations: Attendance, Geo fencing, leaves, audit logs
-    {
-      type: "group",
-      group: {
-        id: "operations",
-        label: t("operations") || "Operations",
-        icon: Sliders,
-        items: [
-          { to: "/admin/attendance", icon: Clock, label: t("attendance") || "Attendance", page: "attendance" },
-          { to: "/admin/tracking", icon: Navigation, label: "Live Tracking", page: "geofencing" },
-          { to: "/admin/geofencing", icon: MapPin, label: t("geofencing") || "Geo-Fencing", page: "geofencing" },
-          { to: "/admin/applied-trip-allowances", icon: Navigation, label: "Applied Trip Allowances", page: "attendance" },
-          { to: "/admin/leaves", icon: CalendarDays, label: t("leaves") || "Leaves", page: "leaves" },
-          { to: "/admin/audit", icon: ScrollText, label: t("auditLogs") || t("audit") || "Audit Logs", page: "audit" },
-        ],
-      },
-    },
-    // 3- Payrolls: payrolls, advances
-    {
-      type: "group",
-      group: {
-        id: "payrolls",
-        label: t("payrolls") || t("payroll") || "Payrolls",
-        icon: Wallet,
-        items: [
-          { to: "/admin/payroll", icon: Wallet, label: t("payroll") || "Payroll", page: "payroll" },
-          { to: "/admin/advances", icon: Banknote, label: t("advances") || t("advancesTitle") || "Advances", page: "advances" },
-        ],
-      },
-    },
-    // 4- Reports
-    {
-      type: "item",
-      item: { to: "/admin/reports", icon: FileBarChart2, label: t("reports") || "Reports", page: "reports" },
-    },
-    // 5- Directory
-    {
-      type: "item",
-      item: { to: "/admin/directory", icon: Building2, label: t("directory") || "Directory", page: "directory" },
-    },
-    // 6- Settings
-    {
-      type: "item",
-      item: { to: "/admin/settings", icon: Settings, label: t("settings") || "Settings", page: "settings" },
-    },
-    // 7- Org chart
-    {
-      type: "item",
-      item: { to: "/admin/org-chart", icon: Network, label: t("orgChart") || "Org Chart", page: "employees" },
-    },
-  ], [t]);
+  const SIDEBAR_ICONS: Record<string, any> = useMemo(() => ({
+    Award,
+    LayoutDashboard,
+    Users,
+    MapPin,
+    Clock,
+    CalendarDays,
+    FileBarChart2,
+    ScrollText,
+    Wallet,
+    Settings,
+    FileSignature,
+    Building2,
+    Network,
+    Banknote,
+    MessageSquare,
+    Navigation,
+    Sliders,
+    Folder,
+  }), []);
+
+  const navStructure = useMemo<NavEntry[]>(() => {
+    const mapItem = (def: any): NavItem => ({
+      to: def.to,
+      icon: SIDEBAR_ICONS[def.icon] ?? Folder,
+      label: (def.i18nKey ? t(def.i18nKey as any) : "") || def.label,
+      exact: def.exact,
+      page: def.slug,
+    });
+    return ADMIN_SIDEBAR_DEF.map((entry) =>
+      entry.type === "item"
+        ? { type: "item" as const, item: mapItem(entry.item) }
+        : {
+            type: "group" as const,
+            group: {
+              id: entry.group.id,
+              label: (entry.group.i18nKey ? t(entry.group.i18nKey as any) : "") || entry.group.label,
+              icon: SIDEBAR_ICONS[entry.group.icon] ?? Sliders,
+              items: entry.group.items.map(mapItem),
+            },
+          },
+    );
+  }, [t, SIDEBAR_ICONS]);
 
   const filteredNav: NavEntry[] = useMemo(() => {
     return navStructure
@@ -558,32 +524,7 @@ function AdminLayout() {
 }
 
 function getPageSlugForPath(path: string): string | null {
-  if (path === "/admin" || path === "/admin/") return null;
-  if (path.startsWith("/admin/chat") || path.startsWith("/admin/sticky-notes")) return null;
-  if (path.startsWith("/admin/employees") || path.startsWith("/admin/org-chart") || path.startsWith("/admin/activity-timeline") || path.startsWith("/admin/manpower") || path.startsWith("/admin/reassign-managers")) return "employees";
-  if (path.startsWith("/admin/contracts")) return "contracts";
-  if (path.startsWith("/admin/attendance")) return "attendance";
-  if (path.startsWith("/admin/leaves-requests")) return "leaves-requests";
-  if (path.startsWith("/admin/leaves")) return "leaves";
-  if (path.startsWith("/admin/payroll")) return "payroll";
-  if (path.startsWith("/admin/advances")) return "advances";
-  if (path.startsWith("/admin/geofencing") || path.startsWith("/admin/work-locations") || path.startsWith("/admin/tracking")) return "geofencing";
-  if (path.startsWith("/admin/networks") || path.startsWith("/admin/devices")) return "networks";
-  if (path.startsWith("/admin/shifts")) return "shifts";
-  if (path.startsWith("/admin/holiday-types")) return "holiday-types";
-  if (path.startsWith("/admin/holidays")) return "holidays";
-  if (path.startsWith("/admin/kpi-evaluations")) return "kpi-evaluations";
-  if (path.startsWith("/admin/kpis")) return "kpis";
-  if (path.startsWith("/admin/allowances")) return "allowances";
-  if (path.startsWith("/admin/late-penalties")) return "late-penalties";
-  if (path.startsWith("/admin/targets-overtime")) return "targets-overtime";
-  if (path.startsWith("/admin/directory")) return "directory";
-  if (path.startsWith("/admin/employee-access")) return "employee-access";
-  if (path.startsWith("/admin/audit") || path.startsWith("/admin/biometrics-health") || path.startsWith("/admin/face-notifications") || path.startsWith("/admin/biometric-terminals") || path.startsWith("/admin/notification-activity")) return "audit";
-  if (path.startsWith("/admin/reports")) return "reports";
-  if (path.startsWith("/admin/settings/roles")) return "roles";
-  if (path.startsWith("/admin/settings")) return "settings";
-  return null;
+  return resolveAdminPageSlug(path);
 }
 
 function AccessRestrictedView({ pageSlug, path }: { pageSlug: string; path: string }) {

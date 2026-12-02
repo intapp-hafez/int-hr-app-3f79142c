@@ -3,31 +3,9 @@ import { z } from "zod";
 import { requireAdminAccess } from "@/integrations/supabase/admin-auth-middleware";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-export const PERMISSION_PAGES = [
-  { slug: "employees", label: "Employees", category: "core_hr", path: "/admin/employees", icon: "Users" },
-  { slug: "contracts", label: "Contracts", category: "core_hr", path: "/admin/contracts", icon: "FileSignature" },
-  { slug: "directory", label: "Directory", category: "core_hr", path: "/admin/directory", icon: "Building2" },
-  { slug: "employee-access", label: "Employee Access", category: "core_hr", path: "/admin/employee-access", icon: "KeyRound" },
-  { slug: "attendance", label: "Attendance", category: "attendance", path: "/admin/attendance", icon: "Clock" },
-  { slug: "leaves", label: "Leaves", category: "attendance", path: "/admin/leaves", icon: "CalendarDays" },
-  { slug: "leaves-requests", label: "Leave Requests", category: "attendance", path: "/admin/leaves-requests", icon: "CalendarDays" },
-  { slug: "shifts", label: "Shifts", category: "attendance", path: "/admin/shifts", icon: "Clock" },
-  { slug: "holidays", label: "Holidays", category: "attendance", path: "/admin/holidays", icon: "CalendarDays" },
-  { slug: "holiday-types", label: "Holiday Types", category: "attendance", path: "/admin/holiday-types", icon: "CalendarDays" },
-  { slug: "payroll", label: "Payroll", category: "finance", path: "/admin/payroll", icon: "Wallet" },
-  { slug: "advances", label: "Advances", category: "finance", path: "/admin/advances", icon: "Banknote" },
-  { slug: "allowances", label: "Allowances", category: "finance", path: "/admin/allowances", icon: "Calculator" },
-  { slug: "late-penalties", label: "Late Penalties", category: "finance", path: "/admin/late-penalties", icon: "AlertTriangle" },
-  { slug: "targets-overtime", label: "Targets / Overtime", category: "finance", path: "/admin/targets-overtime", icon: "TrendingUp" },
-  { slug: "kpi-evaluations", label: "KPI Evaluations", category: "core_hr", path: "/admin/kpi-evaluations", icon: "Award" },
-  { slug: "kpis", label: "KPIs", category: "finance", path: "/admin/kpis", icon: "BarChart3" },
-  { slug: "geofencing", label: "Geofencing", category: "operations", path: "/admin/geofencing", icon: "MapPin" },
-  { slug: "networks", label: "Networks & Devices", category: "operations", path: "/admin/networks", icon: "Network" },
-  { slug: "reports", label: "Reports", category: "operations", path: "/admin/reports", icon: "FileBarChart2" },
-  { slug: "audit", label: "Audit Log", category: "operations", path: "/admin/audit", icon: "ScrollText" },
-  { slug: "settings", label: "Settings", category: "settings", path: "/admin/settings", icon: "Settings" },
-  { slug: "roles", label: "Roles & Permissions", category: "settings", path: "/admin/settings/roles", icon: "Shield" },
-] as const;
+import { ALL_ADMIN_PERMISSION_PAGES } from "@/lib/admin-nav-registry";
+
+export const PERMISSION_PAGES = ALL_ADMIN_PERMISSION_PAGES;
 
 export const PERMISSION_ACTIONS = ["view", "create", "edit", "delete", "export"] as const;
 export type PermissionAction = (typeof PERMISSION_ACTIONS)[number];

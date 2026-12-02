@@ -48,11 +48,24 @@ function previousDateStr(dateStr: string): string {
  */
 function localEndOfDayIso(dateStr: string, tz: string): string {
   const [y, m, d] = dateStr.split("-").map(Number);
-  // Start with a UTC guess and adjust by the timezone's offset at that instant
-  const guess = new Date(Date.UTC(y, m - 1, d, 23, 59, 59));
-  const inTz = new Date(guess.toLocaleString("en-US", { timeZone: tz || "Africa/Cairo" }));
-  const diffMs = guess.getTime() - inTz.getTime();
-  return new Date(guess.getTime() + diffMs).toISOString();
+  const safeTz = tz || "Africa/Cairo";
+  const guessMs = Date.UTC(y, m - 1, d, 23, 59, 59);
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: safeTz,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  }).formatToParts(new Date(guessMs));
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
+  let hr = get("hour");
+  if (hr === 24) hr = 0;
+  const tzAsUtcMs = Date.UTC(get("year"), get("month") - 1, get("day"), hr, get("minute"), get("second"));
+  const offsetMs = tzAsUtcMs - guessMs;
+  return new Date(guessMs - offsetMs).toISOString();
 }
 
 export type MidnightCheckoutResult = {

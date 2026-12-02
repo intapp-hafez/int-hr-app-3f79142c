@@ -7,7 +7,8 @@ import {
   Shield, X, Lock, Search, ChevronLeft, UserPlus, UserMinus, History, CheckCircle2, AlertCircle,
   Users, Building2, KeyRound, Clock, CalendarDays, Wallet, Banknote, Calculator,
   AlertTriangle, TrendingUp, BarChart3, MapPin, Network, FileBarChart2, ScrollText, Settings,
-  RotateCcw, CheckCheck, Ban, Sparkles, Filter, FileSignature, Check, ShieldCheck, ShieldAlert
+  RotateCcw, CheckCheck, Ban, Sparkles, Filter, FileSignature, Check, ShieldCheck, ShieldAlert,
+  LayoutDashboard, Folder, MessageSquare, Navigation, Award
 } from "lucide-react";
 import {
   listUsersWithRoles,
@@ -807,6 +808,11 @@ function UserOverridesTab() {
 }
 
 const PAGE_ICON_MAP: Record<string, any> = {
+  LayoutDashboard,
+  Folder,
+  MessageSquare,
+  Navigation,
+  Award,
   Users,
   FileSignature,
   Building2,
@@ -828,6 +834,7 @@ const PAGE_ICON_MAP: Record<string, any> = {
 };
 
 const CATEGORIES_CONFIG: Record<string, { label: string; tone: string }> = {
+  general: { label: "General & Workspace", tone: "bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-200 dark:border-blue-800/40" },
   core_hr: { label: "Core HR & Staffing", tone: "bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border-indigo-200 dark:border-indigo-800/40" },
   attendance: { label: "Time & Attendance", tone: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/40" },
   finance: { label: "Payroll & Finance", tone: "bg-teal-500/10 text-teal-700 dark:text-teal-400 border-teal-200 dark:border-teal-800/40" },
