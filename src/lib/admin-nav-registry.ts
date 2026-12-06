@@ -147,6 +147,13 @@ export const ADMIN_SIDEBAR_DEF: AdminNavEntryDef[] = [
           icon: "Navigation",
         },
         {
+          to: "/admin/trip-allowances",
+          slug: "trip-allowances",
+          label: "Trip Allowance Management",
+          category: "attendance",
+          icon: "Wallet",
+        },
+        {
           to: "/admin/leaves",
           slug: "leaves",
           label: "Leaves",

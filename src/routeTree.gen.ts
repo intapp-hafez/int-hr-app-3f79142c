@@ -56,6 +56,7 @@ import { Route as AdminSmsRouteImport } from './routes/admin.sms'
 import { Route as AdminStickyNotesRouteImport } from './routes/admin.sticky-notes'
 import { Route as AdminTargetsOvertimeRouteImport } from './routes/admin.targets-overtime'
 import { Route as AdminTrackingRouteImport } from './routes/admin.tracking'
+import { Route as AdminTripAllowancesRouteImport } from './routes/admin.trip-allowances'
 import { Route as AdminWorkLocationsRouteImport } from './routes/admin.work-locations'
 import { Route as EmployeeIndexRouteImport } from './routes/employee.index'
 import { Route as EmployeeAdvancesRouteImport } from './routes/employee.advances'
@@ -344,6 +345,11 @@ const AdminTargetsOvertimeRoute = AdminTargetsOvertimeRouteImport.update({
 const AdminTrackingRoute = AdminTrackingRouteImport.update({
   id: '/tracking',
   path: '/tracking',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminTripAllowancesRoute = AdminTripAllowancesRouteImport.update({
+  id: '/trip-allowances',
+  path: '/trip-allowances',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminWorkLocationsRoute = AdminWorkLocationsRouteImport.update({
@@ -652,6 +658,7 @@ export interface FileRoutesByFullPath {
   '/admin/sticky-notes': typeof AdminStickyNotesRoute
   '/admin/targets-overtime': typeof AdminTargetsOvertimeRoute
   '/admin/tracking': typeof AdminTrackingRoute
+  '/admin/trip-allowances': typeof AdminTripAllowancesRoute
   '/admin/work-locations': typeof AdminWorkLocationsRoute
   '/employee/advances': typeof EmployeeAdvancesRoute
   '/employee/attendance': typeof EmployeeAttendanceRoute
@@ -745,6 +752,7 @@ export interface FileRoutesByTo {
   '/admin/sticky-notes': typeof AdminStickyNotesRoute
   '/admin/targets-overtime': typeof AdminTargetsOvertimeRoute
   '/admin/tracking': typeof AdminTrackingRoute
+  '/admin/trip-allowances': typeof AdminTripAllowancesRoute
   '/admin/work-locations': typeof AdminWorkLocationsRoute
   '/employee/advances': typeof EmployeeAdvancesRoute
   '/employee/attendance': typeof EmployeeAttendanceRoute
@@ -846,6 +854,7 @@ export interface FileRoutesById {
   '/admin/sticky-notes': typeof AdminStickyNotesRoute
   '/admin/targets-overtime': typeof AdminTargetsOvertimeRoute
   '/admin/tracking': typeof AdminTrackingRoute
+  '/admin/trip-allowances': typeof AdminTripAllowancesRoute
   '/admin/work-locations': typeof AdminWorkLocationsRoute
   '/employee/advances': typeof EmployeeAdvancesRoute
   '/employee/attendance': typeof EmployeeAttendanceRoute
@@ -948,6 +957,7 @@ export interface FileRouteTypes {
     | '/admin/sticky-notes'
     | '/admin/targets-overtime'
     | '/admin/tracking'
+    | '/admin/trip-allowances'
     | '/admin/work-locations'
     | '/employee/advances'
     | '/employee/attendance'
@@ -1041,6 +1051,7 @@ export interface FileRouteTypes {
     | '/admin/sticky-notes'
     | '/admin/targets-overtime'
     | '/admin/tracking'
+    | '/admin/trip-allowances'
     | '/admin/work-locations'
     | '/employee/advances'
     | '/employee/attendance'
@@ -1141,6 +1152,7 @@ export interface FileRouteTypes {
     | '/admin/sticky-notes'
     | '/admin/targets-overtime'
     | '/admin/tracking'
+    | '/admin/trip-allowances'
     | '/admin/work-locations'
     | '/employee/advances'
     | '/employee/attendance'
@@ -1536,6 +1548,13 @@ declare module '@tanstack/react-router' {
       path: '/tracking'
       fullPath: '/admin/tracking'
       preLoaderRoute: typeof AdminTrackingRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/trip-allowances': {
+      id: '/admin/trip-allowances'
+      path: '/trip-allowances'
+      fullPath: '/admin/trip-allowances'
+      preLoaderRoute: typeof AdminTripAllowancesRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/work-locations': {
@@ -1977,6 +1996,7 @@ interface AdminRouteChildren {
   AdminStickyNotesRoute: typeof AdminStickyNotesRoute
   AdminTargetsOvertimeRoute: typeof AdminTargetsOvertimeRoute
   AdminTrackingRoute: typeof AdminTrackingRoute
+  AdminTripAllowancesRoute: typeof AdminTripAllowancesRoute
   AdminWorkLocationsRoute: typeof AdminWorkLocationsRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminActivityTimelineIdRoute: typeof AdminActivityTimelineIdRoute
@@ -2023,6 +2043,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminStickyNotesRoute: AdminStickyNotesRoute,
   AdminTargetsOvertimeRoute: AdminTargetsOvertimeRoute,
   AdminTrackingRoute: AdminTrackingRoute,
+  AdminTripAllowancesRoute: AdminTripAllowancesRoute,
   AdminWorkLocationsRoute: AdminWorkLocationsRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminActivityTimelineIdRoute: AdminActivityTimelineIdRoute,

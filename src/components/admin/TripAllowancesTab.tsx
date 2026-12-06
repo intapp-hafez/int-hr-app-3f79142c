@@ -20,14 +20,25 @@ import {
   Check,
   Building2,
   X,
+  Ban,
 } from "lucide-react";
+
+type TripAllowancesTabProps = {
+  excludedGovernorates?: string[];
+  onToggleExcludedGovernorate?: (governorate: string) => void;
+  togglingExcluded?: boolean;
+};
 
 /**
  * Trip allowance matrix: rows = geofence work locations, columns = positions.
  * Each cell is the nightly allowance rate for that position at that location.
  * Supports grouping by City with batch-rate assignment per city group.
  */
-export function TripAllowancesTab() {
+export function TripAllowancesTab({
+  excludedGovernorates = [],
+  onToggleExcludedGovernorate,
+  togglingExcluded = false,
+}: TripAllowancesTabProps = {}) {
   const qc = useQueryClient();
   const { lang, isAr } = useI18n();
   const [term, setTerm] = useState("");
@@ -35,6 +46,11 @@ export function TripAllowancesTab() {
   const [groupByCity, setGroupByCity] = useState<boolean>(true);
   const [collapsedCities, setCollapsedCities] = useState<Set<string>>(new Set());
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+
+  const excludedSet = useMemo(
+    () => new Set(excludedGovernorates.map((g) => g.trim().toLowerCase())),
+    [excludedGovernorates],
+  );
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["trip-allowance-matrix"],
@@ -117,6 +133,7 @@ export function TripAllowancesTab() {
       });
       toast.success("Trip allowances saved");
       qc.invalidateQueries({ queryKey: ["trip-allowance-matrix"] });
+      qc.invalidateQueries({ queryKey: ["trip-allowance-suite"] });
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -135,12 +152,13 @@ export function TripAllowancesTab() {
     return map;
   }, [data?.locations, isAr]);
 
-  // Unique cities list with counts
+  // Unique cities list with counts (excluding excluded governorates)
   const uniqueCities = useMemo(() => {
     const counts = new Map<string, number>();
     for (const l of data?.locations ?? []) {
       const info = locationCityMap.get(l.id);
       const city = info?.city || (isAr ? "مدن أخرى" : "Other Cities");
+      if (excludedSet.has(city.toLowerCase())) continue;
       counts.set(city, (counts.get(city) || 0) + 1);
     }
     const otherLabel = isAr ? "مدن أخرى" : "Other Cities";
@@ -151,15 +169,26 @@ export function TripAllowancesTab() {
         if (b.name === otherLabel) return -1;
         return a.name.localeCompare(b.name);
       });
-  }, [data?.locations, locationCityMap, isAr]);
+  }, [data?.locations, locationCityMap, excludedSet, isAr]);
 
-  // Filtered locations by search query and city selection
+  useEffect(() => {
+    if (selectedCity !== "all" && excludedSet.has(selectedCity.toLowerCase())) {
+      setSelectedCity("all");
+      setPage(1);
+    }
+  }, [selectedCity, excludedSet]);
+
+  // Filtered locations by excluded governorates, search query, and city selection
   const filteredLocations = useMemo(() => {
     const q = term.trim().toLowerCase();
     return (data?.locations ?? []).filter((l: any) => {
       const info = locationCityMap.get(l.id);
       const city = info?.city || "";
       const district = info?.district || "";
+
+      if (excludedSet.has(city.toLowerCase())) {
+        return false;
+      }
 
       if (selectedCity !== "all" && city.toLowerCase() !== selectedCity.toLowerCase()) {
         return false;
@@ -172,7 +201,7 @@ export function TripAllowancesTab() {
         district.toLowerCase().includes(q)
       );
     });
-  }, [data?.locations, locationCityMap, selectedCity, term]);
+  }, [data?.locations, locationCityMap, selectedCity, term, excludedSet]);
 
   const DEFAULTS = ["driver", "engineer", "technician", "technitian", "manager", "supervisor"];
   const allPositions = data?.positions ?? [];
@@ -411,6 +440,37 @@ export function TripAllowancesTab() {
         </div>
       </div>
 
+      {/* Excluded Governorates Summary Strip */}
+      {onToggleExcludedGovernorate && (
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-card px-3.5 py-2.5 shadow-2xs">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+            <Ban className="h-3.5 w-3.5 text-destructive" />
+            {isAr ? "المحافظات المستبعدة:" : "Excluded governorates:"}
+          </span>
+          {excludedGovernorates.length === 0 ? (
+            <span className="text-xs text-muted-foreground">
+              {isAr
+                ? "لا توجد محافظات مستبعدة — اضغط «استبعاد» بجانب أي مدينة بالأسفل."
+                : "None — click Exclude on any city row below."}
+            </span>
+          ) : (
+            excludedGovernorates.map((gov) => (
+              <button
+                key={gov}
+                type="button"
+                disabled={togglingExcluded}
+                onClick={() => onToggleExcludedGovernorate(gov)}
+                title={isAr ? "إزالة من المحافظات المستبعدة" : "Remove from excluded governorates"}
+                className="inline-flex items-center gap-1 rounded-full border border-destructive/30 bg-destructive/10 px-2.5 py-0.5 text-xs font-semibold text-destructive transition-colors hover:bg-destructive/15 disabled:opacity-50"
+              >
+                {gov}
+                <X className="h-3 w-3" />
+              </button>
+            ))
+          )}
+        </div>
+      )}
+
       {isLoading ? (
         <p className="flex items-center gap-2 p-6 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> {isAr ? "جاري التحميل…" : "Loading…"}</p>
       ) : error ? (
@@ -458,18 +518,19 @@ export function TripAllowancesTab() {
                   // Grouped by City Rendering
                   cityGroups.map(([city, cityLocs]) => {
                     const isCollapsed = collapsedCities.has(city);
+                    const isExcluded = excludedSet.has(city.toLowerCase());
                     return (
                       <Fragment key={city}>
                         {/* City Section Header Row */}
-                        <tr className="bg-muted/75 dark:bg-[#14161f] border-y-2 border-border/80 transition-colors">
-                          <td className="sticky left-0 z-10 bg-muted/90 dark:bg-[#14161f] px-3.5 py-2.5 w-64 sm:w-72 max-w-[280px] border-r border-border/60">
+                        <tr className={`border-y-2 border-border/80 transition-colors ${isExcluded ? "bg-destructive/5 dark:bg-destructive/10" : "bg-muted/75 dark:bg-[#14161f]"}`}>
+                          <td className={`sticky left-0 z-10 px-3.5 py-2.5 w-64 sm:w-72 max-w-[280px] border-r border-border/60 ${isExcluded ? "bg-rose-50/95 dark:bg-[#221519]" : "bg-muted/90 dark:bg-[#14161f]"}`}>
                             <div className="flex items-center justify-between gap-2">
                               <button
                                 type="button"
                                 onClick={() => toggleCityCollapse(city)}
-                                className="flex items-center gap-2 font-bold text-foreground text-xs sm:text-sm text-start hover:text-brand transition-colors group"
+                                className="flex min-w-0 items-center gap-2 font-bold text-foreground text-xs sm:text-sm text-start hover:text-brand transition-colors group"
                               >
-                                <div className="grid h-6 w-6 place-items-center rounded-lg bg-brand/15 text-brand dark:text-orange-400 group-hover:scale-105 transition-transform">
+                                <div className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-brand/15 text-brand dark:text-orange-400 group-hover:scale-105 transition-transform">
                                   <Building2 className="h-3.5 w-3.5" />
                                 </div>
                                 <span className="truncate">{city}</span>
@@ -477,11 +538,35 @@ export function TripAllowancesTab() {
                                   {cityLocs.length}
                                 </span>
                                 {isCollapsed ? (
-                                  <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+                                  <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                                 ) : (
-                                  <ChevronUp className="h-3.5 w-3.5 text-muted-foreground" />
+                                  <ChevronUp className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                                 )}
                               </button>
+                              {onToggleExcludedGovernorate && (
+                                <button
+                                  type="button"
+                                  disabled={togglingExcluded}
+                                  onClick={() => onToggleExcludedGovernorate(city)}
+                                  title={
+                                    isExcluded
+                                      ? isAr
+                                        ? "إلغاء استبعاد هذه المحافظة"
+                                        : "Click to include this governorate in trip allowances"
+                                      : isAr
+                                        ? "استبعاد هذه المحافظة من بدلات السفر"
+                                        : "Exclude this governorate from automatic trip allowances"
+                                  }
+                                  className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold transition-colors disabled:opacity-50 ${
+                                    isExcluded
+                                      ? "border-destructive/40 bg-destructive/15 text-destructive hover:bg-destructive/20"
+                                      : "border-border bg-card text-muted-foreground hover:border-destructive/40 hover:text-destructive"
+                                  }`}
+                                >
+                                  <Ban className="h-2.5 w-2.5" />
+                                  {isExcluded ? (isAr ? "مستبعدة" : "Excluded") : (isAr ? "استبعاد" : "Exclude")}
+                                </button>
+                              )}
                             </div>
                           </td>
 
@@ -586,6 +671,12 @@ export function TripAllowancesTab() {
                             {info?.city && (
                               <span className="rounded bg-muted px-1.5 py-0.2 text-[10px] font-medium text-foreground">
                                 {info.city}
+                              </span>
+                            )}
+                            {info?.city && excludedSet.has(info.city.toLowerCase()) && (
+                              <span className="inline-flex items-center gap-0.5 rounded-full bg-destructive/10 px-1.5 py-0.2 text-[10px] font-semibold text-destructive">
+                                <Ban className="h-2.5 w-2.5" />
+                                {isAr ? "مستبعدة" : "Excluded"}
                               </span>
                             )}
                           </div>

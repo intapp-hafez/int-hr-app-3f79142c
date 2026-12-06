@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -19,6 +19,7 @@ import {
   ChevronsRight,
   Search,
   X,
+  ArrowRight,
 } from "lucide-react";
 import { listAllowances, upsertAllowance, deleteAllowance, bulkUpsertAllowances } from "@/backend/functions/allowances.functions";
 import { AllowanceSchema } from "@/backend/schemas";
@@ -28,9 +29,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
-import { TripAllowancesTab } from "@/components/admin/TripAllowancesTab";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
 export const Route = createFileRoute("/admin/allowances")({ component: Page });
@@ -74,7 +73,6 @@ function Page() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [activeTab, setActiveTab] = useState("general");
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<Form>(blank);
   const [errs, setErrs] = useState<Record<string, string>>({});
@@ -364,19 +362,21 @@ function Page() {
         className="hidden"
       />
 
-      <div className="flex items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-semibold md:text-3xl">Allowances</h1>
-          <p className="text-sm text-muted-foreground">Pay allowances and trip policies.</p>
+          <p className="text-sm text-muted-foreground">Manage employee pay allowances.</p>
         </div>
+        <Link
+          to="/admin/trip-allowances"
+          className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-foreground shadow-soft transition-colors hover:bg-muted"
+        >
+          Trip Allowances
+          <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
       </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList>
-          <TabsTrigger value="general">General Allowances</TabsTrigger>
-          <TabsTrigger value="trips">Trip Allowances</TabsTrigger>
-        </TabsList>
-        <TabsContent value="general" className="mt-4 space-y-4">
+      <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="relative w-full max-w-xs">
               <Search className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -798,11 +798,7 @@ function Page() {
               </DialogFooter>
             </DialogContent>
           </Dialog>
-        </TabsContent>
-        <TabsContent value="trips" className="mt-4">
-          <TripAllowancesTab />
-        </TabsContent>
-      </Tabs>
+      </div>
     </div>
   );
 }
