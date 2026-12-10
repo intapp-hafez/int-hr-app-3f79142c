@@ -562,3 +562,133 @@ export const saveTripAllowanceRules = createServerFn({ method: "POST" })
 
     return { ok: true };
   });
+
+// ==========================================
+// 6. Bulk Import Trip Allowances from Excel
+// ==========================================
+const ExcelImportRowSchema = z.object({
+  employeeCode: z.string().optional(),
+  employeeName: z.string().optional(),
+  governorate: z.string().optional(),
+  projectSite: z.string().optional(),
+  startDate: z.string().optional(),
+  endDate: z.string().optional(),
+  attendanceDate: z.string().optional(),
+  tripDays: z.number().min(1).optional(),
+  dailyRateEgp: z.number().min(0).optional(),
+  totalEgp: z.number().min(0).optional(),
+  status: z.enum(["pending", "approved", "rejected", "adjusted", "paid"]).optional(),
+});
+
+export const importTripAllowancesFromExcel = createServerFn({ method: "POST" })
+  .middleware([requireAdminAccess])
+  .inputValidator((input) =>
+    z
+      .object({
+        month: z.string().regex(/^\d{4}-\d{2}$/),
+        rows: z.array(ExcelImportRowSchema).min(1),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const [profRes, settingsRes] = await Promise.all([
+      supabaseAdmin.from("profiles").select("id, full_name, employee_code, position_id"),
+      (supabaseAdmin as any).from("trip_allowance_settings").select("position_rates").eq("id", 1).maybeSingle(),
+    ]);
+
+    const profiles = profRes.data ?? [];
+    const byCode = new Map<string, any>();
+    const byName = new Map<string, any>();
+    for (const p of profiles) {
+      if (p.employee_code) byCode.set(String(p.employee_code).trim().toLowerCase(), p);
+      if (p.full_name) byName.set(String(p.full_name).trim().toLowerCase(), p);
+    }
+
+    const posRates: Record<string, number> = settingsRes.data?.position_rates ?? {};
+    const dedupMap = new Map<string, any>();
+    const skipped: { row: number; reason: string }[] = [];
+
+    data.rows.forEach((r, idx) => {
+      const codeKey = (r.employeeCode ?? "").trim().toLowerCase();
+      const nameKey = (r.employeeName ?? "").trim().toLowerCase();
+      const emp = (codeKey && byCode.get(codeKey)) || (nameKey && byName.get(nameKey));
+
+      if (!emp) {
+        skipped.push({
+          row: idx + 2,
+          reason: `Employee not found (${r.employeeCode || r.employeeName || "empty"})`,
+        });
+        return;
+      }
+
+      const attendanceDate = r.attendanceDate || r.startDate || `${data.month}-01`;
+      const startDate = r.startDate || attendanceDate;
+      const endDate = r.endDate || startDate;
+      const tripDays = Math.max(1, Math.round(r.tripDays ?? 1));
+      const fallbackRate = emp.position_id ? Number(posRates[emp.position_id] ?? 0) : 0;
+      const rawTotal = r.totalEgp != null && r.totalEgp > 0 ? r.totalEgp : 0;
+      const dailyRate =
+        r.dailyRateEgp != null && r.dailyRateEgp > 0
+          ? r.dailyRateEgp
+          : rawTotal > 0
+            ? Math.round((rawTotal / tripDays) * 100) / 100
+            : fallbackRate;
+      const total = rawTotal > 0 ? rawTotal : tripDays * dailyRate;
+      const randSuffix = Math.floor(1000 + Math.random() * 8999);
+
+      dedupMap.set(`${emp.id}:${attendanceDate}`, {
+        trip_code: `TRP-${attendanceDate.replace(/-/g, "")}-${idx + 1}-${randSuffix}`,
+        employee_id: emp.id,
+        governorate: (r.governorate ?? "External").trim() || "External",
+        project_site: r.projectSite?.trim() || null,
+        start_date: startDate,
+        end_date: endDate,
+        attendance_date: attendanceDate,
+        gps_verified: false,
+        trip_days: tripDays,
+        daily_rate_egp: dailyRate,
+        total_egp: total,
+        status: r.status ?? "pending",
+        decided_by: r.status && r.status !== "pending" ? context.userId : null,
+        decided_at: r.status && r.status !== "pending" ? new Date().toISOString() : null,
+      });
+    });
+
+    const toInsert = Array.from(dedupMap.values());
+
+    if (toInsert.length > 0) {
+      const { data: upserted, error } = await (supabaseAdmin as any)
+        .from("trip_allowance_records")
+        .upsert(toInsert, { onConflict: "employee_id,attendance_date" })
+        .select("id, governorate, total_egp");
+      if (error) throw new Error(error.message);
+
+      if (Array.isArray(upserted) && upserted.length > 0) {
+        await (supabaseAdmin as any).from("trip_allowance_audit_logs").insert(
+          upserted.map((rec: any) => ({
+            record_id: rec.id,
+            actor_id: context.userId,
+            action: "excel_import",
+            title: "Imported from Excel",
+            subtitle: `${rec.governorate} · ${Number(rec.total_egp ?? 0).toLocaleString()} EGP`,
+            tone: "blue",
+          })),
+        );
+      }
+    }
+
+    await supabaseAdmin.from("security_audit_events").insert({
+      kind: "trip_allowances_excel_imported",
+      severity: "info",
+      path: "/admin/trip-allowances",
+      detail: {
+        actor_id: context.userId,
+        imported: toInsert.length,
+        skipped: skipped.length,
+      },
+    } as never);
+
+    return { imported: toInsert.length, skipped };
+  });

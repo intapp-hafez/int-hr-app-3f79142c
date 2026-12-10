@@ -77,4 +77,14 @@ export default {
       return brandedErrorResponse();
     }
   },
+  async scheduled(_controller: unknown, _env: unknown, ctx: { waitUntil?: (p: Promise<unknown>) => void }) {
+    const work = import("./backend/server/scheduler.server")
+      .then((m) => m.runDueSchedules(new Date()))
+      .catch((err) => console.error("[cron] scheduled runDueSchedules error:", err));
+    if (ctx && typeof ctx.waitUntil === "function") {
+      ctx.waitUntil(work);
+    } else {
+      await work;
+    }
+  },
 };

@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BarChart3, MapPin, Users, CheckSquare, Sliders, FileSearch, RefreshCw, Layers } from "lucide-react";
+import { BarChart3, MapPin, Users, CheckSquare, Sliders, FileSearch, RefreshCw, Layers, Upload } from "lucide-react";
 import { toast } from "sonner";
 import {
   DEFAULT_TRIP_RULES,
@@ -16,7 +16,12 @@ import {
   adjustTripAllowanceRecord,
   saveTripAllowanceRules,
   saveTripLocationRates,
+  importTripAllowancesFromExcel,
 } from "@/backend/functions/trip-allowance-suite.functions";
+import {
+  TripExcelImportModal,
+  type ParsedTripExcelRow,
+} from "@/components/trip-allowances/TripExcelImportModal";
 import { TripOverviewTab } from "@/components/trip-allowances/TripOverviewTab";
 import { DailyTripAttendanceTab } from "@/components/trip-allowances/DailyTripAttendanceTab";
 import { EmployeeTripSummaryTab } from "@/components/trip-allowances/EmployeeTripSummaryTab";
@@ -36,6 +41,7 @@ function AdminTripAllowancesPage() {
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [month, setMonth] = useState(() => new Date().toISOString().slice(0, 7));
   const [detailId, setDetailId] = useState<string>("");
+  const [importOpen, setImportOpen] = useState(false);
 
   const suiteQ = useQuery({
     queryKey: ["trip-allowance-suite", month],
@@ -95,6 +101,23 @@ function AdminTripAllowancesPage() {
       qc.invalidateQueries({ queryKey: ["trip-allowance-suite"] });
       qc.invalidateQueries({ queryKey: ["trip-allowance-matrix"] });
       toast.success("Location allowance rates saved");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const excelImportMut = useMutation({
+    mutationFn: (rows: ParsedTripExcelRow[]) =>
+      importTripAllowancesFromExcel({ data: { month, rows } }),
+    onSuccess: (res) => {
+      qc.invalidateQueries({ queryKey: ["trip-allowance-suite"] });
+      setImportOpen(false);
+      if (res.skipped.length > 0) {
+        toast.warning(
+          `Imported ${res.imported} record(s); skipped ${res.skipped.length} unmatched row(s).`,
+        );
+      } else {
+        toast.success(`Imported ${res.imported} trip allowance record(s) from Excel`);
+      }
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -163,6 +186,14 @@ function AdminTripAllowancesPage() {
               onChange={(e) => setMonth(e.target.value)}
               className="rounded-xl border border-input bg-card px-3 py-1.5 text-xs font-semibold text-foreground shadow-soft focus:outline-hidden focus:ring-1 focus:ring-brand"
             />
+            <button
+              type="button"
+              onClick={() => setImportOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 py-2 text-xs font-semibold text-foreground shadow-soft hover:border-brand hover:text-brand"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              Import Excel
+            </button>
             <button
               onClick={() => syncMut.mutate()}
               disabled={syncMut.isPending}
@@ -262,6 +293,14 @@ function AdminTripAllowancesPage() {
           )}
         </>
       )}
+
+      <TripExcelImportModal
+        open={importOpen}
+        month={month}
+        importing={excelImportMut.isPending}
+        onClose={() => setImportOpen(false)}
+        onConfirmImport={(rows) => excelImportMut.mutate(rows)}
+      />
     </div>
   );
 }

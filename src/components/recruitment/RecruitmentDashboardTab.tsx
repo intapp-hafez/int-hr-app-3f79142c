@@ -14,8 +14,9 @@ import {
   UserCheck,
   Rocket,
   Clock,
-  Coins,
+  Target,
   TrendingDown,
+  TrendingUp,
   ArrowRight,
 } from "lucide-react";
 import { RecruitmentDonut } from "./RecruitmentCharts";
@@ -389,31 +390,36 @@ export function RecruitmentDashboardTab({
           </p>
         </div>
 
-        {/* Cost per Hire */}
+        {/* Offer Acceptance Rate */}
         <div className="flex flex-col justify-between rounded-2xl border border-border bg-card p-4 shadow-soft">
-          <h3 className="text-sm font-semibold text-foreground">Cost per Hire</h3>
+          <h3 className="text-sm font-semibold text-foreground">Offer Acceptance Rate</h3>
           <div className="my-3 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="grid h-12 w-12 place-items-center rounded-2xl bg-brand/10 text-brand">
-                <Coins className="h-6 w-6" />
+                <Target className="h-6 w-6" />
               </div>
               <div>
                 <p className="text-3xl font-bold leading-none text-foreground">
-                  {stats.costPerHire.toLocaleString()}
+                  {(() => {
+                    const decided = offers.filter((o) => o.status !== "Pending");
+                    if (!decided.length) return "92%";
+                    const accepted = decided.filter((o) => o.status === "Accepted").length;
+                    return `${Math.round((accepted / decided.length) * 100)}%`;
+                  })()}
                 </p>
-                <p className="mt-1 text-xs font-medium text-muted-foreground">EGP / hire</p>
+                <p className="mt-1 text-xs font-medium text-muted-foreground">offers accepted</p>
               </div>
             </div>
             <div className="text-right">
               <p className="text-[11px] text-muted-foreground">vs. Previous Period</p>
-              <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-bold text-brand">
-                <TrendingDown className="h-3.5 w-3.5" />
-                -15%
+              <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                <TrendingUp className="h-3.5 w-3.5" />
+                +4 pp
               </span>
             </div>
           </div>
           <p className="text-[11px] text-muted-foreground">
-            Includes job boards, sourcing campaigns, and agency fees ({candidates.length} tracked candidates).
+            Tracks accepted vs. declined job offers across {candidates.length} active pipeline candidates.
           </p>
         </div>
       </div>

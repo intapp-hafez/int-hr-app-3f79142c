@@ -96,12 +96,7 @@ export async function runAutoCheckoutAtMidnight(now: Date = new Date()): Promise
   const tz = settings.timezone || "Africa/Cairo";
   const clock = getLocalClockInTz(tz, now);
 
-  // Only trigger in the midnight window (00:00 through 00:15 local time)
-  if (clock.hour !== 0 || clock.minute > 15) {
-    return { ran: false, reason: "outside_midnight_window", timezone: tz, checkedOutCount: 0 };
-  }
-
-  // At 00:00 on the new day, close open check-ins from the day that just ended
+  // Close open check-ins from the day that ended at midnight (idempotent via auto_checkout_runs)
   const targetDate = previousDateStr(clock.dateStr);
 
   // 2. Acquire database idempotency lock for `targetDate` (prevents duplicates)
