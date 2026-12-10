@@ -104,6 +104,13 @@ export const ADMIN_SIDEBAR_DEF: AdminNavEntryDef[] = [
           category: "core_hr",
           icon: "Award",
         },
+        {
+          to: "/admin/recruitment",
+          slug: "recruitment",
+          label: "Recruitment",
+          category: "core_hr",
+          icon: "Briefcase",
+        },
       ],
     },
   },

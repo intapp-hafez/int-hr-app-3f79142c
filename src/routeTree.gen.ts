@@ -49,6 +49,7 @@ import { Route as AdminPayrollRouteImport } from './routes/admin.payroll'
 import { Route as AdminPayrollSettingsRouteImport } from './routes/admin.payroll-settings'
 import { Route as AdminProjectsRouteImport } from './routes/admin.projects'
 import { Route as AdminReassignManagersRouteImport } from './routes/admin.reassign-managers'
+import { Route as AdminRecruitmentRouteImport } from './routes/admin.recruitment'
 import { Route as AdminReportsRouteImport } from './routes/admin.reports'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as AdminShiftsRouteImport } from './routes/admin.shifts'
@@ -58,6 +59,7 @@ import { Route as AdminTargetsOvertimeRouteImport } from './routes/admin.targets
 import { Route as AdminTrackingRouteImport } from './routes/admin.tracking'
 import { Route as AdminTripAllowancesRouteImport } from './routes/admin.trip-allowances'
 import { Route as AdminWorkLocationsRouteImport } from './routes/admin.work-locations'
+import { Route as ApplyReqCodeRouteImport } from './routes/apply.$reqCode'
 import { Route as EmployeeIndexRouteImport } from './routes/employee.index'
 import { Route as EmployeeAdvancesRouteImport } from './routes/employee.advances'
 import { Route as EmployeeAttendanceRouteImport } from './routes/employee.attendance'
@@ -312,6 +314,11 @@ const AdminReassignManagersRoute = AdminReassignManagersRouteImport.update({
   path: '/reassign-managers',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminRecruitmentRoute = AdminRecruitmentRouteImport.update({
+  id: '/recruitment',
+  path: '/recruitment',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminReportsRoute = AdminReportsRouteImport.update({
   id: '/reports',
   path: '/reports',
@@ -356,6 +363,11 @@ const AdminWorkLocationsRoute = AdminWorkLocationsRouteImport.update({
   id: '/work-locations',
   path: '/work-locations',
   getParentRoute: () => AdminRoute,
+} as any)
+const ApplyReqCodeRoute = ApplyReqCodeRouteImport.update({
+  id: '/apply/$reqCode',
+  path: '/apply/$reqCode',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const EmployeeIndexRoute = EmployeeIndexRouteImport.update({
   id: '/',
@@ -651,6 +663,7 @@ export interface FileRoutesByFullPath {
   '/admin/payroll-settings': typeof AdminPayrollSettingsRoute
   '/admin/projects': typeof AdminProjectsRoute
   '/admin/reassign-managers': typeof AdminReassignManagersRoute
+  '/admin/recruitment': typeof AdminRecruitmentRoute
   '/admin/reports': typeof AdminReportsRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/shifts': typeof AdminShiftsRoute
@@ -660,6 +673,7 @@ export interface FileRoutesByFullPath {
   '/admin/tracking': typeof AdminTrackingRoute
   '/admin/trip-allowances': typeof AdminTripAllowancesRoute
   '/admin/work-locations': typeof AdminWorkLocationsRoute
+  '/apply/$reqCode': typeof ApplyReqCodeRoute
   '/employee/advances': typeof EmployeeAdvancesRoute
   '/employee/attendance': typeof EmployeeAttendanceRoute
   '/employee/biometrics': typeof EmployeeBiometricsRoute
@@ -745,6 +759,7 @@ export interface FileRoutesByTo {
   '/admin/payroll-settings': typeof AdminPayrollSettingsRoute
   '/admin/projects': typeof AdminProjectsRoute
   '/admin/reassign-managers': typeof AdminReassignManagersRoute
+  '/admin/recruitment': typeof AdminRecruitmentRoute
   '/admin/reports': typeof AdminReportsRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/shifts': typeof AdminShiftsRoute
@@ -754,6 +769,7 @@ export interface FileRoutesByTo {
   '/admin/tracking': typeof AdminTrackingRoute
   '/admin/trip-allowances': typeof AdminTripAllowancesRoute
   '/admin/work-locations': typeof AdminWorkLocationsRoute
+  '/apply/$reqCode': typeof ApplyReqCodeRoute
   '/employee/advances': typeof EmployeeAdvancesRoute
   '/employee/attendance': typeof EmployeeAttendanceRoute
   '/employee/biometrics': typeof EmployeeBiometricsRoute
@@ -847,6 +863,7 @@ export interface FileRoutesById {
   '/admin/payroll-settings': typeof AdminPayrollSettingsRoute
   '/admin/projects': typeof AdminProjectsRoute
   '/admin/reassign-managers': typeof AdminReassignManagersRoute
+  '/admin/recruitment': typeof AdminRecruitmentRoute
   '/admin/reports': typeof AdminReportsRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/shifts': typeof AdminShiftsRoute
@@ -856,6 +873,7 @@ export interface FileRoutesById {
   '/admin/tracking': typeof AdminTrackingRoute
   '/admin/trip-allowances': typeof AdminTripAllowancesRoute
   '/admin/work-locations': typeof AdminWorkLocationsRoute
+  '/apply/$reqCode': typeof ApplyReqCodeRoute
   '/employee/advances': typeof EmployeeAdvancesRoute
   '/employee/attendance': typeof EmployeeAttendanceRoute
   '/employee/biometrics': typeof EmployeeBiometricsRoute
@@ -950,6 +968,7 @@ export interface FileRouteTypes {
     | '/admin/payroll-settings'
     | '/admin/projects'
     | '/admin/reassign-managers'
+    | '/admin/recruitment'
     | '/admin/reports'
     | '/admin/settings'
     | '/admin/shifts'
@@ -959,6 +978,7 @@ export interface FileRouteTypes {
     | '/admin/tracking'
     | '/admin/trip-allowances'
     | '/admin/work-locations'
+    | '/apply/$reqCode'
     | '/employee/advances'
     | '/employee/attendance'
     | '/employee/biometrics'
@@ -1044,6 +1064,7 @@ export interface FileRouteTypes {
     | '/admin/payroll-settings'
     | '/admin/projects'
     | '/admin/reassign-managers'
+    | '/admin/recruitment'
     | '/admin/reports'
     | '/admin/settings'
     | '/admin/shifts'
@@ -1053,6 +1074,7 @@ export interface FileRouteTypes {
     | '/admin/tracking'
     | '/admin/trip-allowances'
     | '/admin/work-locations'
+    | '/apply/$reqCode'
     | '/employee/advances'
     | '/employee/attendance'
     | '/employee/biometrics'
@@ -1145,6 +1167,7 @@ export interface FileRouteTypes {
     | '/admin/payroll-settings'
     | '/admin/projects'
     | '/admin/reassign-managers'
+    | '/admin/recruitment'
     | '/admin/reports'
     | '/admin/settings'
     | '/admin/shifts'
@@ -1154,6 +1177,7 @@ export interface FileRouteTypes {
     | '/admin/tracking'
     | '/admin/trip-allowances'
     | '/admin/work-locations'
+    | '/apply/$reqCode'
     | '/employee/advances'
     | '/employee/attendance'
     | '/employee/biometrics'
@@ -1215,6 +1239,7 @@ export interface RootRouteChildren {
   FinanceRoute: typeof FinanceRouteWithChildren
   ManagerRoute: typeof ManagerRouteWithChildren
   StaffRoute: typeof StaffRouteWithChildren
+  ApplyReqCodeRoute: typeof ApplyReqCodeRoute
   ApiPublicEmployeesRoute: typeof ApiPublicEmployeesRoute
   ApiPublicCronRunSchedulesRoute: typeof ApiPublicCronRunSchedulesRoute
 }
@@ -1501,6 +1526,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminReassignManagersRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/recruitment': {
+      id: '/admin/recruitment'
+      path: '/recruitment'
+      fullPath: '/admin/recruitment'
+      preLoaderRoute: typeof AdminRecruitmentRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/reports': {
       id: '/admin/reports'
       path: '/reports'
@@ -1563,6 +1595,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/work-locations'
       preLoaderRoute: typeof AdminWorkLocationsRouteImport
       parentRoute: typeof AdminRoute
+    }
+    '/apply/$reqCode': {
+      id: '/apply/$reqCode'
+      path: '/apply/$reqCode'
+      fullPath: '/apply/$reqCode'
+      preLoaderRoute: typeof ApplyReqCodeRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/employee/': {
       id: '/employee/'
@@ -1989,6 +2028,7 @@ interface AdminRouteChildren {
   AdminPayrollSettingsRoute: typeof AdminPayrollSettingsRoute
   AdminProjectsRoute: typeof AdminProjectsRoute
   AdminReassignManagersRoute: typeof AdminReassignManagersRoute
+  AdminRecruitmentRoute: typeof AdminRecruitmentRoute
   AdminReportsRoute: typeof AdminReportsRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
   AdminShiftsRoute: typeof AdminShiftsRoute
@@ -2036,6 +2076,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminPayrollSettingsRoute: AdminPayrollSettingsRoute,
   AdminProjectsRoute: AdminProjectsRoute,
   AdminReassignManagersRoute: AdminReassignManagersRoute,
+  AdminRecruitmentRoute: AdminRecruitmentRoute,
   AdminReportsRoute: AdminReportsRoute,
   AdminSettingsRoute: AdminSettingsRoute,
   AdminShiftsRoute: AdminShiftsRoute,
@@ -2178,6 +2219,7 @@ const rootRouteChildren: RootRouteChildren = {
   FinanceRoute: FinanceRouteWithChildren,
   ManagerRoute: ManagerRouteWithChildren,
   StaffRoute: StaffRouteWithChildren,
+  ApplyReqCodeRoute: ApplyReqCodeRoute,
   ApiPublicEmployeesRoute: ApiPublicEmployeesRoute,
   ApiPublicCronRunSchedulesRoute: ApiPublicCronRunSchedulesRoute,
 }
